@@ -1,0 +1,525 @@
+import 'package:flutter/material.dart';
+
+void main() {
+  runApp(const CuteBudgetApp());
+}
+
+class CuteBudgetApp extends StatelessWidget {
+  const CuteBudgetApp({super.key});
+
+  static const lavender = Color(0xFF9B7EDE);
+  static const ink = Color(0xFF403735);
+  static const background = Color(0xFFFFF9F7);
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        scaffoldBackgroundColor: background,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: lavender,
+          brightness: Brightness.light,
+        ),
+        textTheme: const TextTheme(
+          headlineSmall: TextStyle(
+            color: ink,
+            fontSize: 25,
+            fontWeight: FontWeight.w800,
+          ),
+          titleLarge: TextStyle(
+            color: ink,
+            fontSize: 19,
+            fontWeight: FontWeight.w800,
+          ),
+          titleMedium: TextStyle(
+            color: ink,
+            fontWeight: FontWeight.w700,
+          ),
+          bodyMedium: TextStyle(
+            color: Color(0xFF756A65),
+            height: 1.35,
+          ),
+        ),
+      ),
+      home: const MainNavigation(),
+    );
+  }
+}
+
+class MainNavigation extends StatefulWidget {
+  const MainNavigation({super.key});
+
+  @override
+  State<MainNavigation> createState() => _MainNavigationState();
+}
+
+class _MainNavigationState extends State<MainNavigation> {
+  int currentIndex = 0;
+
+  final pages = const [
+    MonthlyBudgetPage(),
+    InstallmentsPage(),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 700;
+
+        return Scaffold(
+          body: Row(
+            children: [
+              if (isWide)
+                NavigationRail(
+                  selectedIndex: currentIndex,
+                  onDestinationSelected: (index) {
+                    setState(() => currentIndex = index);
+                  },
+                  labelType: NavigationRailLabelType.all,
+                  backgroundColor: Colors.white,
+                  selectedIconTheme: const IconThemeData(
+                    color: CuteBudgetApp.lavender,
+                  ),
+                  selectedLabelTextStyle: const TextStyle(
+                    color: CuteBudgetApp.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  destinations: const [
+                    NavigationRailDestination(
+                      icon: Icon(Icons.local_florist_outlined),
+                      selectedIcon: Icon(Icons.local_florist),
+                      label: Text('Budget'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.card_giftcard_outlined),
+                      selectedIcon: Icon(Icons.card_giftcard),
+                      label: Text('Payments'),
+                    ),
+                  ],
+                ),
+              Expanded(child: pages[currentIndex]),
+            ],
+          ),
+          bottomNavigationBar: isWide
+              ? null
+              : NavigationBar(
+                  selectedIndex: currentIndex,
+                  onDestinationSelected: (index) {
+                    setState(() => currentIndex = index);
+                  },
+                  destinations: const [
+                    NavigationDestination(
+                      icon: Icon(Icons.local_florist_outlined),
+                      selectedIcon: Icon(Icons.local_florist),
+                      label: 'Budget',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.card_giftcard_outlined),
+                      selectedIcon: Icon(Icons.card_giftcard),
+                      label: 'Payments',
+                    ),
+                  ],
+                ),
+        );
+      },
+    );
+  }
+}
+
+class PageFrame extends StatelessWidget {
+  final Widget child;
+
+  const PageFrame({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 960),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class MonthlyBudgetPage extends StatelessWidget {
+  const MonthlyBudgetPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return PageFrame(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'August Overview',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'A little look at where your money is going.',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 22),
+          const SalaryCard(),
+          const SizedBox(height: 28),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Recent Expenses',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              TextButton.icon(
+                onPressed: () {},
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Add expense'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: ListView(
+              physics: const BouncingScrollPhysics(),
+              children: const [
+                ExpenseTile(
+                  title: 'Matcha Latte',
+                  category: 'Food & Drinks',
+                  amount: '-\$6.50',
+                  icon: Icons.local_cafe,
+                  color: Color(0xFFE4F2D2),
+                ),
+                ExpenseTile(
+                  title: 'Cute Stickers',
+                  category: 'Shopping',
+                  amount: '-\$12.00',
+                  icon: Icons.shopping_bag_outlined,
+                  color: Color(0xFFFFE0D1),
+                ),
+                ExpenseTile(
+                  title: 'Train Pass',
+                  category: 'Transport',
+                  amount: '-\$28.00',
+                  icon: Icons.train_outlined,
+                  color: Color(0xFFDDEBFA),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class SalaryCard extends StatelessWidget {
+  const SalaryCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [
+            Color(0xFFFFD5DF),
+            Color(0xFFFFE8D7),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFFFB8C8).withOpacity(0.25),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 360;
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Remaining Salary',
+                      style: TextStyle(
+                        color: CuteBudgetApp.ink,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      '\$2,450.00',
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                            fontSize: compact ? 25 : 30,
+                          ),
+                    ),
+                    const SizedBox(height: 14),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: const LinearProgressIndicator(
+                        value: 0.68,
+                        minHeight: 8,
+                        backgroundColor: Colors.white70,
+                        color: CuteBudgetApp.lavender,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    const Text(
+                      '68% of your monthly budget remains',
+                      style: TextStyle(
+                        color: Color(0xFF756A65),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 18),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.55),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.savings_outlined,
+                  size: 38,
+                  color: CuteBudgetApp.ink,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class ExpenseTile extends StatelessWidget {
+  final String title;
+  final String category;
+  final String amount;
+  final IconData icon;
+  final Color color;
+
+  const ExpenseTile({
+    super.key,
+    required this.title,
+    required this.category,
+    required this.amount,
+    required this.icon,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.7),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(icon, color: CuteBudgetApp.ink),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 3),
+                Text(category, style: Theme.of(context).textTheme.bodyMedium),
+              ],
+            ),
+          ),
+          Text(
+            amount,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class InstallmentsPage extends StatelessWidget {
+  const InstallmentsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return PageFrame(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'My Installments',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Keep your upcoming payments in sight.',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 20),
+          Expanded(
+            child: ListView(
+              physics: const BouncingScrollPhysics(),
+              children: const [
+                InstallmentCard(
+                  title: 'iPad Air',
+                  totalMonths: 12,
+                  paidMonths: 4,
+                  monthlyAmount: '\$50.00',
+                  nextDue: 'Due in 5 days',
+                  icon: Icons.tablet_mac_outlined,
+                  color: Color(0xFFE8DFF5),
+                ),
+                InstallmentCard(
+                  title: 'Winter Coat',
+                  totalMonths: 3,
+                  paidMonths: 2,
+                  monthlyAmount: '\$45.00',
+                  nextDue: 'Due in 18 days',
+                  icon: Icons.checkroom_outlined,
+                  color: Color(0xFFDCECF2),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class InstallmentCard extends StatelessWidget {
+  final String title;
+  final String monthlyAmount;
+  final String nextDue;
+  final int totalMonths;
+  final int paidMonths;
+  final IconData icon;
+  final Color color;
+
+  const InstallmentCard({
+    super.key,
+    required this.title,
+    required this.monthlyAmount,
+    required this.nextDue,
+    required this.totalMonths,
+    required this.paidMonths,
+    required this.icon,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = paidMonths / totalMonths;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 15),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(11),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.65),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: CuteBudgetApp.ink),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              Text(
+                monthlyAmount,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 9,
+              backgroundColor: Colors.white,
+              color: CuteBudgetApp.lavender,
+            ),
+          ),
+          const SizedBox(height: 11),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '$paidMonths of $totalMonths payments',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontSize: 12,
+                      ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.7),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  nextDue,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: CuteBudgetApp.ink,
+                      ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
