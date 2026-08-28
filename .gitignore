@@ -2,6 +2,7 @@
 *.class
 *.log
 device_*.json
+Penny-Petal/
 *.pyc
 *.swp
 .DS_Store
