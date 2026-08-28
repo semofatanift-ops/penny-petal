@@ -1317,7 +1317,55 @@ class _CurrencyPageState extends State<CurrencyPage> {
   final amount = TextEditingController(text: '1');
   String from = 'USD';
   String to = 'THB';
-  static const rates = {'USD': 1.0, 'EUR': 0.92, 'GBP': 0.78, 'JPY': 154.0, 'THB': 35.2, 'AUD': 1.53, 'CAD': 1.38, 'SGD': 1.30, 'SAR': 3.75};
+  static const _fallbackRates = {'USD': 1.0, 'EUR': 0.92, 'GBP': 0.78, 'JPY': 154.0, 'THB': 35.2, 'AUD': 1.53, 'CAD': 1.38, 'SGD': 1.30, 'SAR': 3.75};
+  Map<String, double> rates = _fallbackRates;
+  DateTime? ratesUpdatedAt;
+  bool loadingRates = false;
+  String? rateError;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshRates();
+  }
+
+  Future<void> _refreshRates() async {
+    if (loadingRates) return;
+    setState(() {
+      loadingRates = true;
+      rateError = null;
+    });
+    try {
+      final response = await http
+          .get(Uri.parse('https://open.er-api.com/v6/latest/USD'))
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode != 200) {
+        throw Exception('Exchange-rate service returned ${response.statusCode}');
+      }
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final sourceRates = body['rates'] as Map<String, dynamic>?;
+      if (sourceRates == null) throw const FormatException('Missing exchange rates');
+      final liveRates = <String, double>{};
+      for (final code in _fallbackRates.keys) {
+        final rate = (sourceRates[code] as num?)?.toDouble();
+        if (rate == null || rate <= 0) throw FormatException('Missing rate for $code');
+        liveRates[code] = rate;
+      }
+      final updatedUnix = (body['time_last_update_unix'] as num?)?.toInt();
+      if (!mounted) return;
+      setState(() {
+        rates = liveRates;
+        ratesUpdatedAt = updatedUnix == null
+            ? DateTime.now().toUtc()
+            : DateTime.fromMillisecondsSinceEpoch(updatedUnix * 1000, isUtc: true);
+      });
+    } on Exception catch (error) {
+      if (mounted) setState(() => rateError = 'Live rates unavailable. Using the last available rates.');
+      debugPrint('Exchange-rate refresh failed: $error');
+    } finally {
+      if (mounted) setState(() => loadingRates = false);
+    }
+  }
 
   @override
   void dispose() { amount.dispose(); super.dispose(); }
@@ -1325,8 +1373,11 @@ class _CurrencyPageState extends State<CurrencyPage> {
   @override
   Widget build(BuildContext context) {
     final value = (double.tryParse(amount.text) ?? 0) * rates[to]! / rates[from]!;
-    return PageFrame(child: ListView(children: [Row(children: [SizedBox(width: 42, height: 42, child: DecoratedBox(decoration: BoxDecoration(color: CuteBudgetApp.blush, borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.currency_exchange_outlined, color: CuteBudgetApp.ink, size: 22))), const SizedBox(width: 11), Expanded(child: Text(_t('Global exchange'), style: Theme.of(context).textTheme.headlineSmall))]), const SizedBox(height: 4), Text(_t('Quick conversions across everyday currencies.'), style: Theme.of(context).textTheme.bodyMedium), const SizedBox(height: 22), TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: _t('Amount'))), const SizedBox(height: 14), Row(children: [Expanded(child: _currencyMenu(_t('From'), from, (value) => setState(() => from = value!))), const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Icon(Icons.swap_horiz)), Expanded(child: _currencyMenu(_t('To'), to, (value) => setState(() => to = value!)))]), const SizedBox(height: 22), Container(padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: const Color(0xFFE9F3E3), borderRadius: BorderRadius.circular(18)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${amount.text} $from', style: Theme.of(context).textTheme.bodyMedium), const SizedBox(height: 6), Text('${value.toStringAsFixed(2)} $to', style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height: 8), Text(_t('Indicative rates, refreshed for quick planning.'), style: const TextStyle(color: CuteBudgetApp.muted, fontSize: 12))])), const SizedBox(height: 24), Text(_t('Supported currencies'), style: Theme.of(context).textTheme.titleMedium), const SizedBox(height: 10), Wrap(spacing: 8, runSpacing: 8, children: rates.keys.map((code) => Chip(label: Text(code))).toList())]));
+    final status = rateError ?? (ratesUpdatedAt == null ? 'Loading live rates...' : 'Rates updated ${_rateTimeLabel(ratesUpdatedAt!)}');
+    return PageFrame(child: ListView(children: [Row(children: [SizedBox(width: 42, height: 42, child: DecoratedBox(decoration: BoxDecoration(color: CuteBudgetApp.blush, borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.currency_exchange_outlined, color: CuteBudgetApp.ink, size: 22))), const SizedBox(width: 11), Expanded(child: Text(_t('Global exchange'), style: Theme.of(context).textTheme.headlineSmall)), IconButton(onPressed: loadingRates ? null : _refreshRates, icon: loadingRates ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.refresh), tooltip: 'Refresh exchange rates')]), const SizedBox(height: 4), Text(_t('Quick conversions across everyday currencies.'), style: Theme.of(context).textTheme.bodyMedium), const SizedBox(height: 8), Text(status, style: const TextStyle(color: CuteBudgetApp.muted, fontSize: 12)), const SizedBox(height: 14), TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: _t('Amount'))), const SizedBox(height: 14), Row(children: [Expanded(child: _currencyMenu(_t('From'), from, (value) => setState(() => from = value!))), const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Icon(Icons.swap_horiz)), Expanded(child: _currencyMenu(_t('To'), to, (value) => setState(() => to = value!)))]), const SizedBox(height: 22), Container(padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: const Color(0xFFE9F3E3), borderRadius: BorderRadius.circular(18)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${amount.text} $from', style: Theme.of(context).textTheme.bodyMedium), const SizedBox(height: 6), Text('${value.toStringAsFixed(2)} $to', style: Theme.of(context).textTheme.headlineSmall), const SizedBox(height: 8), Text(_t('Indicative rates, refreshed for quick planning.'), style: const TextStyle(color: CuteBudgetApp.muted, fontSize: 12))])), const SizedBox(height: 24), Text(_t('Supported currencies'), style: Theme.of(context).textTheme.titleMedium), const SizedBox(height: 10), Wrap(spacing: 8, runSpacing: 8, children: rates.keys.map((code) => Chip(label: Text(code))).toList())]));
   }
+
+  String _rateTimeLabel(DateTime value) => '${value.toLocal().day.toString().padLeft(2, '0')}/${value.toLocal().month.toString().padLeft(2, '0')} ${value.toLocal().hour.toString().padLeft(2, '0')}:${value.toLocal().minute.toString().padLeft(2, '0')}';
 
   Widget _currencyMenu(String label, String value, ValueChanged<String?> onChanged) => DropdownButtonFormField<String>(initialValue: value, decoration: InputDecoration(labelText: label), items: rates.keys.map((code) => DropdownMenuItem(value: code, child: Text(code))).toList(), onChanged: onChanged);
 }
