@@ -4,10 +4,13 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'device_id_stub.dart'
   if (dart.library.html) 'device_id_web.dart';
 import 'sound_effects_stub.dart'
   if (dart.library.html) 'sound_effects_web.dart';
+import 'download_stub.dart'
+  if (dart.library.html) 'download_web.dart';
 
 class ActivityLogger {
   static void log(String type, String name) {
@@ -69,9 +72,299 @@ class CuteBudgetApp extends StatelessWidget {
           focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: lavender, width: 1.5)),
         ),
       ),
-      home: const MainNavigation(),
+      home: kIsWeb ? const PennyPetalWebsite() : const MainNavigation(),
     );
   }
+}
+
+class PennyPetalWebsite extends StatelessWidget {
+  const PennyPetalWebsite({super.key});
+
+  static const _windowsDownload = '/downloads/penny-petal-windows.zip';
+  static const _androidDownload = '/downloads/penny-petal-android.apk';
+  static final _featuresKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: const Color(0xFFFFFBF7),
+        body: SingleChildScrollView(
+          child: Column(
+            children: [
+              _nav(context),
+              _hero(context),
+              _features(context),
+              _downloadSection(context),
+              _footer(context),
+            ],
+          ),
+        ),
+      );
+
+  Widget _nav(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 18, 24, 10),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1160),
+            child: Row(
+              children: [
+                const FlyingMoneyLogo(size: 44),
+                const SizedBox(width: 10),
+                const Text('Penny Petal', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: CuteBudgetApp.ink)),
+                const Spacer(),
+                TextButton(onPressed: () => _scrollToFeatures(context), child: const Text('Features')),
+                const SizedBox(width: 8),
+                FilledButton.icon(onPressed: () => _openApp(context), icon: const Icon(Icons.open_in_new, size: 17), label: const Text('Browse the app')),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  Widget _hero(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(24, 62, 24, 72),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(colors: [Color(0xFFFFF0E8), Color(0xFFFFE5EC), Color(0xFFF0E9FF)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1160),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              runSpacing: 42,
+              children: [
+                _reveal(
+                  delay: 80,
+                  child: SizedBox(
+                    width: 520,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7), decoration: BoxDecoration(color: Colors.white.withAlpha(190), borderRadius: BorderRadius.circular(30)), child: const Text('A calmer money ritual', style: TextStyle(color: CuteBudgetApp.lavender, fontWeight: FontWeight.w800))),
+                    const SizedBox(height: 20),
+                    const Text('Make room for what matters.', style: TextStyle(fontSize: 50, height: 1.02, fontWeight: FontWeight.w900, color: CuteBudgetApp.ink)),
+                    const SizedBox(height: 18),
+                    const Text('Penny Petal turns everyday spending into a clear, gentle picture. Track your budget, plan payments, and stay in step with your money.', style: TextStyle(fontSize: 18, height: 1.45, color: CuteBudgetApp.muted)),
+                    const SizedBox(height: 28),
+                    Wrap(spacing: 12, runSpacing: 12, children: [
+                      FilledButton.icon(onPressed: () => _openApp(context), icon: const Icon(Icons.arrow_forward_rounded), label: const Text('Browse Penny Petal')),
+                      OutlinedButton.icon(onPressed: () => _download(context, _androidDownload), icon: const Icon(Icons.android), label: const Text('Get Android')),
+                    ]),
+                    const SizedBox(height: 14),
+                    const Text('Free to use  •  Works offline  •  Built for real life', style: TextStyle(fontSize: 12, color: CuteBudgetApp.muted)),
+                    ]),
+                  ),
+                ),
+                _reveal(delay: 220, child: _dashboardPreview()),
+              ],
+            ),
+          ),
+        ),
+      );
+
+    Widget _dashboardPreview() => TweenAnimationBuilder<double>(
+      tween: Tween(begin: -5, end: 5),
+      duration: const Duration(milliseconds: 2600),
+      curve: Curves.easeInOut,
+      onEnd: () {},
+      builder: (context, offset, child) => Transform.translate(offset: Offset(0, offset), child: child),
+      child: Container(
+        width: 445,
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(color: Colors.white.withAlpha(225), borderRadius: BorderRadius.circular(28), border: Border.all(color: Colors.white, width: 2), boxShadow: const [BoxShadow(color: Color(0x1F8E77D5), blurRadius: 30, offset: Offset(0, 18))]),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: CuteBudgetApp.blush, borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.local_florist, size: 18)), const SizedBox(width: 9), const Text('March overview', style: TextStyle(fontWeight: FontWeight.w900, color: CuteBudgetApp.ink)), const Spacer(), const Icon(Icons.more_horiz, color: CuteBudgetApp.muted)]),
+          const SizedBox(height: 14),
+          Container(width: double.infinity, padding: const EdgeInsets.all(17), decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFFFD5DF), Color(0xFFFFE9D8)]), borderRadius: BorderRadius.circular(19)), child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Remaining salary', style: TextStyle(color: CuteBudgetApp.muted, fontSize: 12, fontWeight: FontWeight.w700)), SizedBox(height: 5), Text('฿ 18,420.00', style: TextStyle(color: CuteBudgetApp.ink, fontSize: 27, fontWeight: FontWeight.w900)), SizedBox(height: 13), ClipRRect(borderRadius: BorderRadius.all(Radius.circular(8)), child: LinearProgressIndicator(value: .72, minHeight: 7, backgroundColor: Colors.white70, color: CuteBudgetApp.lavender))])),
+          const SizedBox(height: 12),
+          const Text('Recent spending', style: TextStyle(color: CuteBudgetApp.ink, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          _previewExpense(Icons.local_cafe, 'Morning coffee', 'Food & drinks', '฿ 120.00', const Color(0xFFFFE1D4)),
+          _previewExpense(Icons.train_outlined, 'City ride', 'Transport', '฿ 65.00', const Color(0xFFE9F3E3)),
+        ]),
+      ),
+      );
+
+  Widget _reveal({required Widget child, required int delay}) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: Duration(milliseconds: 700 + delay),
+        curve: Curves.easeOutCubic,
+        builder: (context, value, child) => Opacity(
+          opacity: value,
+          child: Transform.translate(offset: Offset(0, 22 * (1 - value)), child: child),
+        ),
+        child: child,
+      );
+
+  Widget _previewExpense(IconData icon, String title, String category, String amount, Color color) => Container(margin: const EdgeInsets.only(top: 7), padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(14)), child: Row(children: [Icon(icon, size: 19, color: CuteBudgetApp.ink), const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontWeight: FontWeight.w800, color: CuteBudgetApp.ink)), Text(category, style: const TextStyle(fontSize: 11, color: CuteBudgetApp.muted))])), Text(amount, style: const TextStyle(fontWeight: FontWeight.w800, color: CuteBudgetApp.ink))]));
+
+    Widget _features(BuildContext context) => Container(
+      key: _featuresKey,
+        padding: const EdgeInsets.fromLTRB(24, 76, 24, 70),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1160),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _reveal(delay: 120, child: const Text('Everything in one soft landing place.', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w900, color: CuteBudgetApp.ink))),
+                const SizedBox(height: 12),
+                const Text('Small tools that make the whole month easier to see.', style: TextStyle(fontSize: 16, color: CuteBudgetApp.muted)),
+                const SizedBox(height: 28),
+                _reveal(
+                  delay: 240,
+                  child: Wrap(
+                  spacing: 16,
+                  runSpacing: 16,
+                  children: [
+                    _feature(context, const FeatureInfo(Icons.local_florist_outlined, 'See your budget', 'Know what is left, what is spent, and where it went.', 'A clear monthly picture', 'Set your take-home pay, add expenses as they happen, and always know what is available for the rest of the month.', ['Monthly overview', 'Savings coach', 'Category breakdown'], Color(0xFFFFD7DF))),
+                    _feature(context, const FeatureInfo(Icons.receipt_long_outlined, 'Plan payments', 'Keep installments visible before they become surprises.', 'Make future payments feel manageable', 'Track the total plan, mark each payment as complete, and see the next due date at a glance.', ['Payment progress', 'Due-date reminders', 'Monthly totals'], Color(0xFFE7DFF7))),
+                    _feature(context, const FeatureInfo(Icons.calendar_month_outlined, 'Browse by day', 'Find any purchase quickly with a simple expense calendar.', 'Every purchase has a place', 'Move through the month, spot spending days, and open the exact list of purchases for any date.', ['Monthly calendar', 'Daily totals', 'Fast expense entry'], Color(0xFFFFE9D8))),
+                    _feature(context, const FeatureInfo(Icons.handshake_outlined, 'Settle shared money', 'Track borrowed and lent money without awkward guesswork.', 'Keep shared money simple', 'Record who owes what, add a note, and mark the moment a shared expense is settled.', ['Borrowed and lent', 'Open or settled status', 'Private notes'], Color(0xFFE9F3E3))),
+                  ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  Widget _feature(BuildContext context, FeatureInfo info) => SizedBox(
+        width: 270,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => FeatureDetailPage(info: info))),
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFF0E7E3))),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: info.accent, borderRadius: BorderRadius.circular(13)), child: Icon(info.icon, color: CuteBudgetApp.ink)),
+              const SizedBox(height: 18),
+              Text(info.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: CuteBudgetApp.ink)),
+              const SizedBox(height: 7),
+              Text(info.description, style: const TextStyle(height: 1.4, color: CuteBudgetApp.muted)),
+              const SizedBox(height: 15),
+              const Row(children: [Text('Explore details', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: CuteBudgetApp.lavender)), SizedBox(width: 5), Icon(Icons.arrow_forward_rounded, size: 15, color: CuteBudgetApp.lavender)]),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _downloadSection(BuildContext context) => Container(
+        padding: const EdgeInsets.fromLTRB(24, 56, 24, 66),
+        color: const Color(0xFF403735),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1160),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              runSpacing: 26,
+              children: [
+                const SizedBox(
+                  width: 520,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Take Penny Petal with you.', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w900, color: Colors.white)),
+                      SizedBox(height: 10),
+                      Text('Start in your browser, then keep your budget close on Android or Windows.', style: TextStyle(fontSize: 16, height: 1.4, color: Color(0xFFD8CCC8))),
+                    ],
+                  ),
+                ),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    OutlinedButton.icon(onPressed: () => _download(context, _windowsDownload), icon: const Icon(Icons.desktop_windows), label: const Text('Windows')),
+                    OutlinedButton.icon(onPressed: () => _download(context, _androidDownload), icon: const Icon(Icons.android), label: const Text('Android')),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  Widget _footer(BuildContext context) => const Padding(padding: EdgeInsets.all(28), child: Text('Penny Petal  •  A gentler way to keep track.', style: TextStyle(color: CuteBudgetApp.muted, fontSize: 12)));
+
+  void _openApp(BuildContext context) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MainNavigation()));
+
+  void _download(BuildContext context, String path) {
+    downloadRelease(path);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Starting your ${path.contains('android') ? 'Android' : 'Windows'} download.')));
+  }
+
+  void _scrollToFeatures(BuildContext context) {
+    final target = _featuresKey.currentContext;
+    if (target != null) Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 650), curve: Curves.easeOutCubic);
+  }
+}
+
+class FeatureInfo {
+  final IconData icon;
+  final String title;
+  final String description;
+  final String headline;
+  final String detail;
+  final List<String> benefits;
+  final Color accent;
+
+  const FeatureInfo(this.icon, this.title, this.description, this.headline, this.detail, this.benefits, this.accent);
+}
+
+class FeatureDetailPage extends StatelessWidget {
+  final FeatureInfo info;
+
+  const FeatureDetailPage({super.key, required this.info});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: const Color(0xFFFFFBF7),
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          leading: IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.arrow_back_rounded), tooltip: 'Back'),
+          title: const Text('Penny Petal', style: TextStyle(fontWeight: FontWeight.w900, color: CuteBudgetApp.ink)),
+        ),
+        body: SingleChildScrollView(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1060),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 72),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  _animated(0, _featureHero()),
+                  const SizedBox(height: 34),
+                  _animated(140, Text(info.detail, style: const TextStyle(fontSize: 19, height: 1.5, color: CuteBudgetApp.muted))),
+                  const SizedBox(height: 34),
+                  _animated(230, Wrap(spacing: 12, runSpacing: 12, children: info.benefits.map((benefit) => _benefit(benefit)).toList())),
+                  const SizedBox(height: 36),
+                  _animated(320, _demoPanel()),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  Widget _featureHero() => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(30),
+        decoration: BoxDecoration(gradient: LinearGradient(colors: [info.accent, Colors.white], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(26)),
+        child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, runSpacing: 26, children: [
+          SizedBox(width: 560, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.white.withAlpha(200), shape: BoxShape.circle), child: Icon(info.icon, color: CuteBudgetApp.ink, size: 25)), const SizedBox(height: 22), Text(info.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: CuteBudgetApp.lavender)), const SizedBox(height: 8), Text(info.headline, style: const TextStyle(fontSize: 42, height: 1.06, fontWeight: FontWeight.w900, color: CuteBudgetApp.ink))])),
+          _detailVisual(),
+        ]),
+      );
+
+  Widget _detailVisual() => Container(width: 210, height: 170, padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: Colors.white.withAlpha(210), borderRadius: BorderRadius.circular(20)), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Icon(info.icon, color: CuteBudgetApp.lavender), const Icon(Icons.more_horiz, color: CuteBudgetApp.muted)]), const SizedBox(height: 18), Container(height: 11, decoration: BoxDecoration(color: info.accent, borderRadius: BorderRadius.circular(10))), const SizedBox(height: 10), Container(height: 11, width: 130, decoration: BoxDecoration(color: const Color(0xFFF0E7E3), borderRadius: BorderRadius.circular(10))), const SizedBox(height: 16), Align(alignment: Alignment.centerLeft, child: Text(info.benefits.first, style: const TextStyle(fontWeight: FontWeight.w800, color: CuteBudgetApp.ink)))]));
+
+  Widget _benefit(String text) => Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFF0E7E3))), child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.check_circle, size: 17, color: CuteBudgetApp.lavender), const SizedBox(width: 8), Text(text, style: const TextStyle(fontWeight: FontWeight.w800, color: CuteBudgetApp.ink))]));
+
+  Widget _demoPanel() => Container(width: double.infinity, padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: const Color(0xFF403735), borderRadius: BorderRadius.circular(20)), child: Row(children: [Container(padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: info.accent, borderRadius: BorderRadius.circular(13)), child: Icon(info.icon, color: CuteBudgetApp.ink)), const SizedBox(width: 14), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('A calmer way to ${info.title.toLowerCase()}.', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white)), const SizedBox(height: 5), const Text('Open Penny Petal in your browser and try it with your own budget.', style: TextStyle(height: 1.4, color: Color(0xFFD8CCC8)))]))]));
+
+  Widget _animated(int delay, Widget child) => TweenAnimationBuilder<double>(tween: Tween(begin: 0, end: 1), duration: Duration(milliseconds: 650 + delay), curve: Curves.easeOutCubic, builder: (context, value, child) => Opacity(opacity: value, child: Transform.translate(offset: Offset(0, 20 * (1 - value)), child: child)), child: child);
 }
 
 class Expense {
@@ -330,15 +623,65 @@ class DeviceData {
       );
 }
 
+class CloudSyncConfig {
+  final bool enabled;
+  final String email;
+
+  const CloudSyncConfig({required this.enabled, required this.email});
+
+  factory CloudSyncConfig.empty() => const CloudSyncConfig(enabled: false, email: '');
+}
+
+class CloudSyncStorage {
+  static const _enabledKey = 'penny_petal_cloud_sync_enabled';
+  static const _emailKey = 'penny_petal_cloud_email';
+
+  static Future<CloudSyncConfig> load() async {
+    final preferences = await SharedPreferences.getInstance();
+    final email = (preferences.getString(_emailKey) ?? '').trim();
+    final enabled = preferences.getBool(_enabledKey) ?? false;
+    return CloudSyncConfig(enabled: enabled && email.isNotEmpty, email: email);
+  }
+
+  static Future<void> save({required bool enabled, required String email}) async {
+    final preferences = await SharedPreferences.getInstance();
+    final normalizedEmail = email.trim();
+    await preferences.setBool(_enabledKey, enabled && normalizedEmail.isNotEmpty);
+    await preferences.setString(_emailKey, normalizedEmail);
+  }
+}
+
 class DeviceDataApi {
   static const _storageKey = 'penny_petal_device_data';
-  static Map<String, String> get _deviceHeaders => {'x-device-id': getOrCreateDeviceId()};
+  static const _deviceIdKey = 'penny_petal_device_id';
+  static const _apiBaseUrl = String.fromEnvironment('BUDGET_API_URL');
+
+  static Uri? _apiUri(String path) {
+    if (kIsWeb) return Uri.base.resolve(path);
+    if (_apiBaseUrl.isEmpty) return null;
+    final baseUrl = _apiBaseUrl;
+    return Uri.parse(baseUrl).resolve(path);
+  }
+
+  static Future<Map<String, String>> _deviceHeaders() async {
+    final config = await CloudSyncStorage.load();
+    final preferences = await SharedPreferences.getInstance();
+    var accountId = config.enabled ? config.email.toLowerCase() : getOrCreateDeviceId();
+    if (!config.enabled && accountId.isEmpty) {
+      accountId = preferences.getString(_deviceIdKey) ?? '';
+      if (accountId.isEmpty) {
+        accountId = List.generate(24, (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+        await preferences.setString(_deviceIdKey, accountId);
+      }
+    }
+    return {'x-device-id': accountId};
+  }
 
   static Future<DeviceData?> load() async {
-    if (!kIsWeb) return null;
     final preferences = await SharedPreferences.getInstance();
     final localJson = preferences.getString(_storageKey);
-    if (localJson != null) {
+    final cloudEnabled = (await CloudSyncStorage.load()).enabled;
+    if (!cloudEnabled && localJson != null) {
       try {
         return DeviceData.fromJson(jsonDecode(localJson) as Map<String, dynamic>);
       } on Exception catch (error) {
@@ -346,28 +689,40 @@ class DeviceDataApi {
       }
     }
     try {
-      final response = await http.get(Uri.base.resolve('/api/data'), headers: _deviceHeaders);
-      if (response.statusCode == 200) {
-        final data = DeviceData.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
-        await preferences.setString(_storageKey, jsonEncode(data.toJson()));
-        return data;
+      final apiUri = _apiUri('/api/data');
+      if (apiUri != null) {
+        final response = await http.get(apiUri, headers: await _deviceHeaders());
+        if (response.statusCode == 200) {
+          final data = DeviceData.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+          await preferences.setString(_storageKey, jsonEncode(data.toJson()));
+          return data;
+        }
       }
     } on Exception catch (error) {
       debugPrint('Device data load failed: $error');
+    }
+    if (localJson != null) {
+      try {
+        return DeviceData.fromJson(jsonDecode(localJson) as Map<String, dynamic>);
+      } on Exception catch (error) {
+        debugPrint('Local data fallback failed: $error');
+      }
     }
     return null;
   }
 
   static Future<void> save(DeviceData data) async {
-    if (!kIsWeb) return;
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(_storageKey, jsonEncode(data.toJson()));
     try {
-      await http.put(
-        Uri.base.resolve('/api/data'),
-        headers: {'content-type': 'application/json', ..._deviceHeaders},
-        body: jsonEncode(data.toJson()),
-      );
+      final apiUri = _apiUri('/api/data');
+      if (apiUri != null) {
+        await http.put(
+          apiUri,
+          headers: {'content-type': 'application/json', ...await _deviceHeaders()},
+          body: jsonEncode(data.toJson()),
+        );
+      }
     } on Exception catch (error) {
       debugPrint('Device data save failed: $error');
     }
@@ -392,6 +747,8 @@ class _MainNavigationState extends State<MainNavigation> {
   String language = 'English';
   bool loaded = false;
   bool startupOptionsShown = false;
+  bool cloudSyncEnabled = false;
+  String cloudEmail = '';
 
   double get spent => expenses.fold(0.0, (total, expense) => total + expense.amount) +
       installments.fold(0, (total, installment) => total + installment.paidMonths * installment.monthlyAmount);
@@ -405,6 +762,7 @@ class _MainNavigationState extends State<MainNavigation> {
   }
 
   Future<void> _loadDeviceData() async {
+    final config = await CloudSyncStorage.load();
     final data = await DeviceDataApi.load();
     if (!mounted) return;
     if (data != null) {
@@ -424,7 +782,11 @@ class _MainNavigationState extends State<MainNavigation> {
       });
     }
     AppLocale.language = language;
-    setState(() => loaded = true);
+    setState(() {
+      cloudSyncEnabled = config.enabled;
+      cloudEmail = config.email;
+      loaded = true;
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) => _showStartupOptions());
   }
 
@@ -433,11 +795,27 @@ class _MainNavigationState extends State<MainNavigation> {
   }
 
   Future<void> _showStartupOptions() async {
-    if (!kIsWeb || !mounted || startupOptionsShown) return;
+    if (!mounted || startupOptionsShown) return;
     startupOptionsShown = true;
-    final result = await showDialog<StartupOptions>(context: context, barrierDismissible: false, builder: (_) => StartupOptionsDialog(currency: currency, language: language));
+    final result = await showDialog<StartupOptions>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => StartupOptionsDialog(
+        currency: currency,
+        language: language,
+        cloudSyncEnabled: cloudSyncEnabled,
+        cloudEmail: cloudEmail,
+      ),
+    );
     if (result != null && mounted) {
-      setState(() { currency = result.currency; language = result.language; AppLocale.language = language; });
+      setState(() {
+        currency = result.currency;
+        language = result.language;
+        cloudSyncEnabled = result.cloudSyncEnabled;
+        cloudEmail = result.cloudEmail;
+        AppLocale.language = language;
+      });
+      unawaited(CloudSyncStorage.save(enabled: cloudSyncEnabled, email: cloudEmail));
       _saveDeviceData();
     }
   }
@@ -447,7 +825,18 @@ class _MainNavigationState extends State<MainNavigation> {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (!loaded) {
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          return const Scaffold(
+            body: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FlyingMoneyLogo(size: 112),
+                  SizedBox(height: 18),
+                  Text('Penny Petal'),
+                ],
+              ),
+            ),
+          );
         }
         final wide = constraints.maxWidth >= 720;
         final page = currentIndex == 0
@@ -718,6 +1107,51 @@ class PageFrame extends StatelessWidget {
                 ),
               ),
             ),
+          ),
+        ),
+      );
+}
+
+class FlyingMoneyLogo extends StatelessWidget {
+  final double size;
+
+  const FlyingMoneyLogo({super.key, this.size = 88});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size,
+        height: size,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Positioned(top: size * .15, left: size * .04, child: _motionLine(size * .25)),
+            Positioned(top: size * .27, left: size * .01, child: _motionLine(size * .18)),
+            Transform.rotate(angle: -.22, child: _bill(const Color(0xFFA8DDB8), const Color(0xFF6EAE83), size * .62)),
+            Transform.translate(
+              offset: Offset(size * .08, size * .05),
+              child: Transform.rotate(angle: .18, child: _bill(const Color(0xFFFFCF89), const Color(0xFFD59A43), size * .62)),
+            ),
+          ],
+        ),
+      );
+
+  Widget _motionLine(double width) => Container(
+        width: width,
+        height: 4,
+        decoration: BoxDecoration(color: const Color(0xFFFFB9C8), borderRadius: BorderRadius.circular(4)),
+      );
+
+  Widget _bill(Color fill, Color accent, double width) => Container(
+        width: width,
+        height: width * .62,
+        decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(10)),
+        child: Center(
+          child: Container(
+            width: width * .27,
+            height: width * .27,
+            decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+            alignment: Alignment.center,
+            child: const Text(r'$', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
           ),
         ),
       );
@@ -1428,13 +1862,30 @@ class _BorrowedMoneyDialogState extends State<BorrowedMoneyDialog> {
 class StartupOptions {
   final String currency;
   final String language;
-  const StartupOptions(this.currency, this.language);
+  final bool cloudSyncEnabled;
+  final String cloudEmail;
+
+  const StartupOptions({
+    required this.currency,
+    required this.language,
+    required this.cloudSyncEnabled,
+    required this.cloudEmail,
+  });
 }
 
 class StartupOptionsDialog extends StatefulWidget {
   final String currency;
   final String language;
-  const StartupOptionsDialog({super.key, required this.currency, required this.language});
+  final bool cloudSyncEnabled;
+  final String cloudEmail;
+
+  const StartupOptionsDialog({
+    super.key,
+    required this.currency,
+    required this.language,
+    required this.cloudSyncEnabled,
+    required this.cloudEmail,
+  });
 
   @override
   State<StartupOptionsDialog> createState() => _StartupOptionsDialogState();
@@ -1443,18 +1894,58 @@ class StartupOptionsDialog extends StatefulWidget {
 class _StartupOptionsDialogState extends State<StartupOptionsDialog> {
   late String currency = widget.currency;
   late String language = widget.language;
+  late bool cloudSyncEnabled = widget.cloudSyncEnabled;
+  late String cloudEmail = widget.cloudEmail;
+  late final TextEditingController emailController = TextEditingController(text: widget.cloudEmail);
+
+  @override
+  void dispose() {
+    emailController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
         title: Text(_t('Set up Penny Petal')),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Align(alignment: Alignment.centerLeft, child: Text(_t('Choose your currency and app language.'))),
-          const SizedBox(height: 16),
-          DropdownButtonFormField<String>(initialValue: currency, decoration: InputDecoration(labelText: _t('Currency')), items: const ['THB', 'SAR', 'USD', 'EUR', 'GBP', 'JPY', 'AUD', 'CAD', 'SGD'].map((item) => DropdownMenuItem(value: item, child: Text(item))).toList(), onChanged: (value) => setState(() => currency = value!)),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(initialValue: language, decoration: InputDecoration(labelText: _t('Language')), items: const ['English', 'Arabic'].map((item) => DropdownMenuItem(value: item, child: Text(item))).toList(), onChanged: (value) => setState(() => language = value!)),
-        ]),
-        actions: [FilledButton(onPressed: () => Navigator.pop(context, StartupOptions(currency, language)), child: Text(_t('Continue')))],
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Align(alignment: Alignment.centerLeft, child: Text(_t('Choose your currency and app language.'))),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<String>(initialValue: currency, decoration: InputDecoration(labelText: _t('Currency')), items: const ['THB', 'SAR', 'USD', 'EUR', 'GBP', 'JPY', 'AUD', 'CAD', 'SGD'].map((item) => DropdownMenuItem(value: item, child: Text(item))).toList(), onChanged: (value) => setState(() => currency = value!)),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(initialValue: language, decoration: InputDecoration(labelText: _t('Language')), items: const ['English', 'Arabic'].map((item) => DropdownMenuItem(value: item, child: Text(item))).toList(), onChanged: (value) => setState(() => language = value!)),
+            const SizedBox(height: 18),
+            Text('Cloud sync', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Use cloud sync'),
+              subtitle: const Text('Save your budget in a cloud account linked to your email.'),
+              value: cloudSyncEnabled,
+              onChanged: (value) => setState(() => cloudSyncEnabled = value),
+            ),
+            if (cloudSyncEnabled) ...[
+              const SizedBox(height: 8),
+              TextField(
+                controller: emailController,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(labelText: 'Email address'),
+                onChanged: (value) => cloudEmail = value,
+              ),
+            ],
+          ]),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(context, StartupOptions(
+              currency: currency,
+              language: language,
+              cloudSyncEnabled: cloudSyncEnabled,
+              cloudEmail: emailController.text,
+            )),
+            child: Text(_t('Continue')),
+          ),
+        ],
       );
 }
 
@@ -1529,6 +2020,7 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
   late String logo;
   late int month;
   late DateTime date;
+  String? error;
 
   @override
   void initState() {
@@ -1539,17 +2031,17 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
     category = initial?.category ?? 'Food & drinks';
     logo = initial?.logo ?? _logoForCategory(category);
     month = initial?.month ?? widget.initialMonth;
-    date = initial?.date.year == 2000 ? (widget.initialDate ?? DateTime.now()) : initial!.date;
+    date = initial == null || initial.date.year == 2000 ? (widget.initialDate ?? DateTime.now()) : initial.date;
   }
   @override
   void dispose() { title.dispose(); amount.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) => AlertDialog(
         title: Text(_t(widget.initial == null ? 'New expense' : 'Edit expense')),
-      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: title, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: _t('What did you buy?'))), const SizedBox(height: 12), TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: _t('Amount'), prefixText: '฿ ')), const SizedBox(height: 12), ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.event_outlined), title: Text(_t('Date')), subtitle: Text(_dateLabel(date)), trailing: const Icon(Icons.edit_calendar_outlined), onTap: _pickDate), const SizedBox(height: 4), DropdownButtonFormField<String>(initialValue: category, decoration: InputDecoration(labelText: _t('Category')), items: ['Food & drinks', 'Shopping', 'Transport', 'Home', 'Electricity', 'Water', 'Other'].map((item) => DropdownMenuItem(value: item, child: Text(item))).toList(), onChanged: (value) => setState(() => category = value!)), const SizedBox(height: 12), DropdownButtonFormField<String>(initialValue: logo, decoration: InputDecoration(labelText: _t('Logo')), items: _expenseLogoIcons.entries.map((entry) => DropdownMenuItem(value: entry.key, child: Row(children: [Icon(entry.value), const SizedBox(width: 10), Text(_logoName(entry.key))]))).toList(), onChanged: (value) => setState(() => logo = value!)), const SizedBox(height: 12), DropdownButtonFormField<int>(initialValue: month, decoration: InputDecoration(labelText: _t('Month')), items: List.generate(12, (index) => DropdownMenuItem(value: index + 1, child: Text(_monthName(index + 1)))).toList(), onChanged: (value) => setState(() => month = value!))])),
+      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: title, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: _t('What did you buy?'), errorText: error == 'title' ? 'Enter a description.' : null)), const SizedBox(height: 12), TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: _t('Amount'), prefixText: '฿ ', errorText: error == 'amount' ? 'Enter an amount greater than zero.' : null)), const SizedBox(height: 12), ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.event_outlined), title: Text(_t('Date')), subtitle: Text(_dateLabel(date)), trailing: const Icon(Icons.edit_calendar_outlined), onTap: _pickDate), const SizedBox(height: 4), DropdownButtonFormField<String>(initialValue: category, decoration: InputDecoration(labelText: _t('Category')), items: ['Food & drinks', 'Shopping', 'Transport', 'Home', 'Electricity', 'Water', 'Other'].map((item) => DropdownMenuItem(value: item, child: Text(item))).toList(), onChanged: (value) => setState(() => category = value!)), const SizedBox(height: 12), DropdownButtonFormField<String>(initialValue: logo, decoration: InputDecoration(labelText: _t('Logo')), items: _expenseLogoIcons.entries.map((entry) => DropdownMenuItem(value: entry.key, child: Row(children: [Icon(entry.value), const SizedBox(width: 10), Text(_logoName(entry.key))]))).toList(), onChanged: (value) => setState(() => logo = value!)), const SizedBox(height: 12), DropdownButtonFormField<int>(initialValue: month, decoration: InputDecoration(labelText: _t('Month')), items: List.generate(12, (index) => DropdownMenuItem(value: index + 1, child: Text(_monthName(index + 1)))).toList(), onChanged: (value) => setState(() { month = value!; final day = date.day.clamp(1, DateTime(date.year, month + 1, 0).day); date = DateTime(date.year, month, day); }))])),
         actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(_t('Cancel'))), FilledButton(onPressed: _submit, child: Text(_t(widget.initial == null ? 'Add expense' : 'Save changes')))],
       );
-  void _submit() { final value = double.tryParse(amount.text); if (title.text.trim().isEmpty || value == null || value <= 0) return; Navigator.pop(context, Expense(title.text.trim(), category, value, date.month, _expenseLogoIcons[logo]!, const Color(0xFFFFE1D4), logo: logo, date: date)); }
+  void _submit() { final value = double.tryParse(amount.text.trim()); if (title.text.trim().isEmpty) { setState(() => error = 'title'); return; } if (value == null || value <= 0) { setState(() => error = 'amount'); return; } Navigator.pop(context, Expense(title.text.trim(), category, value, month, _expenseLogoIcons[logo]!, const Color(0xFFFFE1D4), logo: logo, date: date)); }
   Future<void> _pickDate() async { final picked = await showDatePicker(context: context, firstDate: DateTime(2020), lastDate: DateTime(2100), initialDate: date); if (picked != null) setState(() { date = picked; month = picked.month; }); }
   String _dateLabel(DateTime value) => '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
   String _logoForCategory(String value) => {'Food & drinks': 'food', 'Shopping': 'shopping', 'Transport': 'transport', 'Home': 'home', 'Electricity': 'electricity', 'Water': 'water'}[value] ?? 'other';

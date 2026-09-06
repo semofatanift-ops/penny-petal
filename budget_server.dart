@@ -67,6 +67,27 @@ Future<void> _handle(HttpRequest request) async {
     return;
   }
 
+  final downloadPath = request.uri.path;
+  final downloadFile = downloadPath == '/downloads/penny-petal-android.apk'
+      ? File('$projectPath\\build\\app\\outputs\\flutter-apk\\app-release.apk')
+      : downloadPath == '/downloads/penny-petal-windows.zip'
+          ? File('$projectPath\\build\\web\\downloads\\penny-petal-windows.zip')
+          : null;
+  if (downloadFile != null) {
+    if (!await downloadFile.exists()) {
+      request.response.statusCode = HttpStatus.notFound;
+      await request.response.close();
+      return;
+    }
+    request.response.headers.contentType = downloadPath.endsWith('.apk')
+        ? ContentType('application', 'vnd.android.package-archive')
+        : ContentType('application', 'zip');
+    request.response.headers.set('Content-Disposition', 'attachment; filename="${downloadPath.split('/').last}"');
+    if (request.method == 'GET') await request.response.addStream(downloadFile.openRead());
+    await request.response.close();
+    return;
+  }
+
   if (request.method != 'GET' && request.method != 'HEAD') {
     request.response.statusCode = HttpStatus.methodNotAllowed;
     await request.response.close();
