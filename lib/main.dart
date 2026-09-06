@@ -11,6 +11,8 @@ import 'sound_effects_stub.dart'
   if (dart.library.html) 'sound_effects_web.dart';
 import 'download_stub.dart'
   if (dart.library.html) 'download_web.dart';
+import 'adsense_stub.dart'
+  if (dart.library.html) 'adsense_web.dart';
 
 class ActivityLogger {
   static void log(String type, String name) {
@@ -93,6 +95,7 @@ class PennyPetalWebsite extends StatelessWidget {
               _nav(context),
               _hero(context),
               _features(context),
+              const CompactAdBanner(),
               _downloadSection(context),
               _footer(context),
             ],
@@ -299,6 +302,22 @@ class PennyPetalWebsite extends StatelessWidget {
     final target = _featuresKey.currentContext;
     if (target != null) Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 650), curve: Curves.easeOutCubic);
   }
+}
+
+class CompactAdBanner extends StatelessWidget {
+  const CompactAdBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        color: const Color(0xFFFFFBF7),
+        padding: const EdgeInsets.fromLTRB(24, 6, 24, 26),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 728),
+            child: const SizedBox(height: 90, child: AdSenseSlot()),
+          ),
+        ),
+      );
 }
 
 class FeatureInfo {
